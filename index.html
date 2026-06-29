@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ProntuárioMed — Sistema de Prontuário Eletrônico</title>
+<link rel="manifest" href="manifest.json">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ProntuárioMed">
+<meta name="theme-color" content="#16243F">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Lora:ital,wght@0,400;0,600;1,400&display=swap');
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --navy: #16243F; --navy-mid: #233758; --teal: #2A7F7F; --teal-light: #379393;
+    --teal-pale: #E9F4F4; --cream: #F8F6F1; --ink: #1C1C1E; --ink-mid: #3A3A3C;
+    --ink-light: #6E6E73; --border: #D8D8DC; --border-light: #ECECEE; --white: #FFF;
+    --danger: #C0392B; --success: #1A6B4A; --warning: #9A6B00; --gold: #B08A3E;
+  }
+  body { font-family: 'Inter', sans-serif; background: var(--cream); color: var(--ink); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+  header { background: var(--navy); color: white; padding: 0 24px; height: 56px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; box-shadow: 0 2px 12px rgba(22,36,63,0.3); z-index: 50; }
+  .logo { display: flex; align-items: center; gap: 10px; font-family: 'Lora', serif; font-size: 1.05rem; font-weight: 600; }
+  .logo-mark { width: 30px; height: 30px; background: var(--teal); border-radius: 7px; display: flex; align-items: center; justify-content: center; font-size: 0.95rem; }
+  .doctor-badge { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14); border-radius: 20px; padding: 4px 14px 4px 6px; font-size: 0.76rem; display: flex; align-items: center; gap: 8px; cursor: pointer; transition: background 0.15s; }
+  .doctor-badge:hover { background: rgba(255,255,255,0.14); }
+  .doctor-avatar { width: 24px; height: 24px; background: var(--teal); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.62rem; font-weight: 600; }
+  .app-body { display: flex; flex: 1; min-height: 0; }
+  .sidebar { width: 270px; background: var(--white); border-right: 1px solid var(--border); display: flex; flex-direction: column; flex-shrink: 0; }
+  .sidebar-header { padding: 16px 16px 12px; border-bottom: 1px solid var(--border-light); }
+  .sidebar-title { font-size: 0.68rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-light); margin-bottom: 10px; }
+  .search-box { width: 100%; border: 1px solid var(--border); border-radius: 7px; padding: 7px 10px; font-size: 0.8rem; font-family: inherit; outline: none; margin-bottom: 10px; }
+  .search-box:focus { border-color: var(--teal); }
+  .btn-new { width: 100%; background: var(--teal); color: white; border: none; border-radius: 8px; padding: 9px 14px; font-size: 0.82rem; font-weight: 500; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 7px; transition: background 0.15s; font-family: inherit; }
+  .btn-new:hover { background: var(--teal-light); }
+  .patients-list { flex: 1; overflow-y: auto; padding: 6px 0; }
+  .patient-folder { cursor: pointer; border-bottom: 1px solid var(--border-light); transition: background 0.1s; }
+  .patient-folder:hover { background: var(--teal-pale); }
+  .patient-folder.active { background: var(--teal-pale); }
+  .patient-folder.active .pf-head { border-left: 3px solid var(--teal); }
+  .pf-head { padding: 11px 16px; display: flex; align-items: center; gap: 9px; }
+  .pf-icon { font-size: 1rem; flex-shrink: 0; }
+  .pf-info { flex: 1; min-width: 0; }
+  .pf-name { font-size: 0.85rem; font-weight: 600; color: var(--navy); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pf-meta { font-size: 0.7rem; color: var(--ink-light); }
+  .pf-count { font-size: 0.65rem; background: var(--navy); color: white; border-radius: 10px; padding: 1px 7px; font-weight: 600; }
+  .sidebar-footer { padding: 12px 16px; border-top: 1px solid var(--border); font-size: 0.7rem; color: var(--ink-light); }
+  .docs-panel { width: 250px; background: #FCFBF8; border-right: 1px solid var(--border); display: flex; flex-direction: column; flex-shrink: 0; }
+  .docs-header { padding: 14px 16px; border-bottom: 1px solid var(--border-light); }
+  .docs-patient-name { font-family: 'Lora', serif; font-size: 0.95rem; font-weight: 600; color: var(--navy); margin-bottom: 2px; }
+  .docs-patient-meta { font-size: 0.7rem; color: var(--ink-light); }
+  .docs-new-wrap { padding: 10px 12px; border-bottom: 1px solid var(--border-light); }
+  .docs-new-label { font-size: 0.64rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-light); margin-bottom: 7px; }
+  .doc-type-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .doc-type-btn { background: white; border: 1px solid var(--border); border-radius: 7px; padding: 7px 4px; font-size: 0.68rem; cursor: pointer; text-align: center; transition: all 0.12s; font-family: inherit; color: var(--ink-mid); line-height: 1.3; }
+  .doc-type-btn:hover { border-color: var(--teal); color: var(--teal); background: var(--teal-pale); }
+  .doc-type-btn .dtb-icon { display: block; font-size: 0.95rem; margin-bottom: 2px; }
+  .docs-list { flex: 1; overflow-y: auto; padding: 6px 0; }
+  .doc-item { padding: 9px 16px; cursor: pointer; border-bottom: 1px solid var(--border-light); transition: background 0.1s; }
+  .doc-item:hover { background: var(--teal-pale); }
+  .doc-item.active { background: var(--teal-pale); border-left: 3px solid var(--teal); padding-left: 13px; }
+  .doc-item-title { font-size: 0.8rem; font-weight: 500; color: var(--navy); display: flex; align-items: center; gap: 6px; }
+  .doc-item-meta { font-size: 0.68rem; color: var(--ink-light); margin-top: 2px; display: flex; align-items: center; gap: 6px; }
+  .doc-tag { font-size: 0.6rem; padding: 1px 6px; border-radius: 8px; font-weight: 600; }
+  .doc-tag.signed { background: #E8F4EE; color: var(--success); border: 1px solid #B8DEC9; }
+  .doc-tag.draft { background: #FCF3DD; color: var(--warning); border: 1px solid #E8D49A; }
+  .main { flex: 1; display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
+  .empty-state { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px; text-align: center; color: var(--ink-light); }
+  .empty-icon { font-size: 3rem; margin-bottom: 16px; opacity: 0.35; }
+  .empty-state h3 { font-family: 'Lora', serif; font-size: 1.1rem; color: var(--ink-mid); margin-bottom: 8px; }
+  .empty-state p { font-size: 0.82rem; max-width: 300px; line-height: 1.6; }
+  .doc-bar { background: var(--white); border-bottom: 1px solid var(--border); padding: 11px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-shrink: 0; }
+  .doc-bar-left { display: flex; align-items: center; gap: 12px; min-width: 0; flex:1; }
+  .doc-type-badge { background: var(--navy); color: white; font-size: 0.66rem; font-weight: 600; padding: 4px 10px; border-radius: 6px; text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; }
+  .doc-title-input { font-family: 'Lora', serif; font-size: 1rem; font-weight: 600; color: var(--navy); border: none; outline: none; background: transparent; width: 100%; }
+  .doc-saved-info { font-size: 0.7rem; color: var(--ink-light); white-space: nowrap; }
+  .toolbar { background: var(--white); border-bottom: 1px solid var(--border); padding: 6px 24px; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; flex-shrink: 0; }
+  .tb-group { display: flex; align-items: center; gap: 2px; padding-right: 9px; margin-right: 5px; border-right: 1px solid var(--border); }
+  .tb-group:last-child { border-right: none; }
+  .tb-btn { min-width: 28px; height: 26px; border: none; background: transparent; border-radius: 5px; cursor: pointer; font-size: 0.8rem; font-weight: 600; color: var(--ink-mid); display: flex; align-items: center; justify-content: center; transition: background 0.1s; font-family: inherit; padding: 0 5px; }
+  .tb-btn:hover { background: var(--teal-pale); color: var(--teal); }
+  .tb-select { border: 1px solid var(--border); border-radius: 5px; padding: 3px 6px; font-size: 0.76rem; font-family: inherit; background: white; cursor: pointer; outline: none; }
+  .editor-wrap { flex: 1; overflow-y: auto; padding: 24px; background: var(--cream); }
+  .sheet { max-width: 820px; margin: 0 auto; background: white; border-radius: 4px; box-shadow: 0 1px 4px rgba(0,0,0,0.08), 0 6px 28px rgba(0,0,0,0.05); display: flex; flex-direction: column; }
+  .sheet-strip { background: var(--navy); border-radius: 4px 4px 0 0; padding: 14px 36px; display: flex; align-items: center; justify-content: space-between; }
+  .sheet-strip .ss-title { font-family: 'Lora', serif; color: white; font-size: 0.9rem; font-weight: 600; }
+  .sheet-strip .ss-doctor { font-size: 0.7rem; color: rgba(255,255,255,0.55); text-align: right; line-height:1.4; }
+  .sheet-body { padding: 32px 36px; }
+  .identity-block { background: var(--cream); border: 1px solid var(--border-light); border-radius: 8px; padding: 14px 16px; margin-bottom: 22px; display: grid; grid-template-columns: 2fr 0.8fr 1fr 1.4fr; gap: 12px; }
+  .id-field { display: flex; flex-direction: column; gap: 3px; }
+  .id-label { font-size: 0.62rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-light); }
+  .id-input { border: 1px solid var(--border); border-radius: 5px; padding: 5px 8px; font-size: 0.8rem; font-family: inherit; color: var(--ink); background: white; outline: none; }
+  .id-input:focus { border-color: var(--teal); }
+  .anamnese-sections { display: flex; flex-direction: column; gap: 4px; }
+  .ana-section { border: 1px solid var(--border-light); border-radius: 8px; overflow: hidden; }
+  .ana-head { background: #F4F2EC; padding: 7px 14px; display: flex; align-items: center; gap: 8px; cursor: pointer; }
+  .ana-abbr { font-size: 0.68rem; font-weight: 700; color: var(--teal); background: white; border: 1px solid var(--teal-pale); border-radius: 5px; padding: 2px 7px; letter-spacing: 0.03em; flex-shrink: 0; min-width: 44px; text-align: center; }
+  .ana-name { font-size: 0.78rem; font-weight: 600; color: var(--navy); flex: 1; }
+  .ana-toggle { font-size: 0.7rem; color: var(--ink-light); }
+  .ana-field { width: 100%; border: none; outline: none; padding: 11px 14px; font-size: 0.84rem; font-family: inherit; line-height: 1.7; color: var(--ink); resize: vertical; min-height: 54px; background: white; }
+  .ana-field:focus { background: #FAFDFD; }
+  .ana-section.collapsed .ana-body { display: none; }
+  .mode-tabs { display: flex; gap: 6px; margin-bottom: 18px; }
+  .mode-tab { flex: 1; padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: white; cursor: pointer; font-size: 0.78rem; font-weight: 500; color: var(--ink-mid); transition: all 0.12s; font-family: inherit; text-align: center; }
+  .mode-tab.active { background: var(--navy); color: white; border-color: var(--navy); }
+  #free-editor { min-height: 480px; outline: none; font-size: 0.86rem; line-height: 1.75; color: var(--ink); }
+  #free-editor:empty::before { content: 'Espaço livre — escreva como preferir, sem seguir a estrutura padrão...'; color: var(--ink-light); font-style: italic; }
+  #free-editor h2 { font-family: 'Lora', serif; font-size: 1rem; color: var(--navy); margin: 14px 0 8px; border-bottom: 1px solid var(--border-light); padding-bottom: 3px; }
+  #free-editor h3 { font-size: 0.86rem; font-weight: 600; color: var(--teal); margin: 10px 0 5px; text-transform: uppercase; letter-spacing: 0.04em; }
+  #free-editor p { margin-bottom: 9px; }
+  #free-editor ul, #free-editor ol { margin: 6px 0 9px 22px; }
+  .doc-fields { display: flex; flex-direction: column; gap: 14px; }
+  .doc-field-block label { display: block; font-size: 0.7rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-light); margin-bottom: 5px; }
+  .doc-field-block textarea, .doc-field-block input { width: 100%; border: 1px solid var(--border); border-radius: 7px; padding: 9px 12px; font-size: 0.85rem; font-family: inherit; line-height: 1.7; outline: none; resize: vertical; }
+  .doc-field-block textarea:focus, .doc-field-block input:focus { border-color: var(--teal); }
+  .controlled-banner { background: #FBEDED; border: 1px solid #E8B8B8; border-radius: 8px; padding: 9px 14px; font-size: 0.74rem; color: var(--danger); margin-bottom: 14px; display: flex; align-items: center; gap: 8px; font-weight: 500; }
+  .signed-overlay { display: none; background: #E8F4EE; border: 1px solid #B8DEC9; border-radius: 8px; padding: 11px 16px; margin: 0 36px 22px; font-size: 0.76rem; color: var(--success); align-items: center; gap: 8px; font-weight: 500; }
+  .signed-overlay.visible { display: flex; }
+  .sig-zone { margin: 26px 36px 30px; border: 1.5px dashed var(--border); border-radius: 8px; padding: 16px; background: var(--cream); }
+  .sig-zone.has-sig { border-style: solid; border-color: var(--teal); background: var(--teal-pale); }
+  .sig-label { font-size: 0.68rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-light); margin-bottom: 9px; display: flex; align-items: center; gap: 6px; }
+  #sig-canvas { display: block; width: 100%; height: 110px; background: white; border: 1px solid var(--border); border-radius: 6px; cursor: crosshair; touch-action: none; }
+  .sig-controls { display: flex; align-items: center; justify-content: space-between; margin-top: 9px; flex-wrap: wrap; gap: 8px; }
+  .sig-info { font-size: 0.7rem; color: var(--ink-light); }
+  .sig-info strong { color: var(--ink-mid); display: block; font-size: 0.74rem; }
+  .btn-clear-sig { background: none; border: 1px solid var(--border); border-radius: 6px; padding: 5px 12px; font-size: 0.73rem; cursor: pointer; color: var(--ink-mid); font-family: inherit; }
+  .btn-clear-sig:hover { border-color: var(--danger); color: var(--danger); }
+  .action-bar { background: white; border-top: 1px solid var(--border); padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-shrink: 0; }
+  .action-left { font-size: 0.73rem; color: var(--ink-light); }
+  .action-right { display: flex; gap: 9px; flex-wrap: wrap; }
+  .btn { border: none; border-radius: 8px; padding: 9px 16px; font-size: 0.8rem; font-weight: 500; cursor: pointer; font-family: inherit; display: flex; align-items: center; gap: 6px; transition: all 0.15s; white-space: nowrap; }
+  .btn-ghost { background: transparent; color: var(--ink-mid); border: 1px solid var(--border); }
+  .btn-ghost:hover { border-color: var(--teal); color: var(--teal); }
+  .btn-navy { background: var(--navy); color: white; }
+  .btn-navy:hover { background: var(--navy-mid); }
+  .btn-gold { background: var(--gold); color: white; }
+  .btn-gold:hover { filter: brightness(1.08); }
+  .modal-backdrop { position: fixed; inset: 0; background: rgba(22,36,63,0.5); z-index: 200; display: flex; align-items: center; justify-content: center; backdrop-filter: blur(2px); opacity: 0; pointer-events: none; transition: opacity 0.2s; padding: 20px; }
+  .modal-backdrop.open { opacity: 1; pointer-events: all; }
+  .modal { background: white; border-radius: 12px; padding: 28px; width: 440px; max-width: 100%; max-height: 90vh; overflow-y: auto; box-shadow: 0 24px 64px rgba(22,36,63,0.25); transform: translateY(12px); transition: transform 0.2s; }
+  .modal-backdrop.open .modal { transform: translateY(0); }
+  .modal h3 { font-family: 'Lora', serif; font-size: 1.15rem; color: var(--navy); margin-bottom: 6px; }
+  .modal p { font-size: 0.82rem; color: var(--ink-light); margin-bottom: 18px; line-height: 1.55; }
+  .modal-input { width: 100%; border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; font-size: 0.85rem; font-family: inherit; outline: none; margin-bottom: 10px; }
+  .modal-input:focus { border-color: var(--teal); }
+  .modal-row { display: flex; gap: 10px; }
+  .modal-row .modal-input { flex: 1; }
+  .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 18px; }
+  .vidaas-steps { background: var(--cream); border-radius: 8px; padding: 16px; margin: 4px 0 16px; }
+  .vidaas-steps ol { margin-left: 18px; font-size: 0.81rem; line-height: 1.85; color: var(--ink-mid); }
+  .vidaas-steps li { margin-bottom: 4px; }
+  .vidaas-steps strong { color: var(--navy); }
+  .toast { position: fixed; bottom: 22px; right: 22px; background: var(--navy); color: white; padding: 12px 20px; border-radius: 10px; font-size: 0.82rem; z-index: 300; box-shadow: 0 8px 24px rgba(22,36,63,0.3); transform: translateY(100px); opacity: 0; transition: all 0.3s; display: flex; align-items: center; gap: 8px; max-width: 360px; }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast.success { background: var(--success); }
+  .toast.error { background: var(--danger); }
+  @media (max-width: 980px) { .docs-panel { width: 200px; } .sidebar { width: 220px; } }
+  @media (max-width: 760px) { .identity-block { grid-template-columns: 1fr 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><div class="logo-mark">✚</div>ProntuárioMed</div>
+  <div style="display:flex;align-items:center;gap:10px;">
+    <div class="doctor-badge" onclick="openBackupModal()" title="Backup e iCloud" style="padding:6px 12px;">☁️ Backup</div>
+    <div class="doctor-badge" onclick="openDoctorModal()">
+      <div class="doctor-avatar" id="hdr-initials">DR</div>
+      <span id="hdr-doctor-name">Configurar médico</span>
+    </div>
+  </div>
+</header>
+<div class="app-body">
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-title">Pacientes</div>
+      <input class="search-box" id="search" placeholder="🔍 Buscar paciente..." oninput="renderPatients()">
+      <button class="btn-new" onclick="openNewPatient()">＋ Novo Paciente</button>
+    </div>
+    <div class="patients-list" id="patients-list"></div>
+    <div class="sidebar-footer" id="sidebar-footer">0 pacientes</div>
+  </aside>
+  <aside class="docs-panel" id="docs-panel" style="display:none;">
+    <div class="docs-header">
+      <div class="docs-patient-name" id="dp-name">—</div>
+      <div class="docs-patient-meta" id="dp-meta">—</div>
+    </div>
+    <div class="docs-new-wrap">
+      <div class="docs-new-label">Criar documento</div>
+      <div class="doc-type-grid">
+        <button class="doc-type-btn" onclick="createDoc('prontuario')"><span class="dtb-icon">📋</span>Prontuário</button>
+        <button class="doc-type-btn" onclick="createDoc('prescricao')"><span class="dtb-icon">💊</span>Prescrição</button>
+        <button class="doc-type-btn" onclick="createDoc('controle')"><span class="dtb-icon">⚠️</span>Controle Esp.</button>
+        <button class="doc-type-btn" onclick="createDoc('exames')"><span class="dtb-icon">🔬</span>Solic. Exames</button>
+        <button class="doc-type-btn" onclick="createDoc('relatorio')"><span class="dtb-icon">📄</span>Relatório</button>
+        <button class="doc-type-btn" onclick="createDoc('encaminhamento')"><span class="dtb-icon">↗️</span>Encaminham.</button>
+        <button class="doc-type-btn" onclick="createDoc('atestado')"><span class="dtb-icon">🗓️</span>Atestado</button>
+        <button class="doc-type-btn" onclick="createDoc('exame_anexo')"><span class="dtb-icon">📎</span>Exame/Anexo</button>
+      </div>
+    </div>
+    <div class="docs-list" id="docs-list"></div>
+  </aside>
+  <main class="main">
+    <div class="empty-state" id="empty-main">
+      <div class="empty-icon">🩺</div>
+      <h3>Bem-vindo ao ProntuárioMed</h3>
+      <p>Crie um paciente à esquerda. Cada paciente vira uma pasta com todos os seus prontuários, exames e documentos organizados por data.</p>
+    </div>
+    <div id="editor-area" style="display:none; flex:1; flex-direction:column; overflow:hidden;">
+      <div class="doc-bar">
+        <div class="doc-bar-left">
+          <span class="doc-type-badge" id="doc-type-badge">PRONTUÁRIO</span>
+          <input class="doc-title-input" id="doc-title" placeholder="Título do documento" oninput="autosave()">
+        </div>
+        <span class="doc-saved-info" id="doc-saved-info"></span>
+      </div>
+      <div class="toolbar" id="rich-toolbar" style="display:none;">
+        <div class="tb-group">
+          <select class="tb-select" onchange="formatBlock(this.value); this.value=''">
+            <option value="">Estilo</option><option value="h2">Título</option><option value="h3">Subtítulo</option><option value="p">Parágrafo</option>
+          </select>
+        </div>
+        <div class="tb-group">
+          <button class="tb-btn" onclick="exec('bold')"><b>B</b></button>
+          <button class="tb-btn" onclick="exec('italic')"><i>I</i></button>
+          <button class="tb-btn" onclick="exec('underline')"><u>U</u></button>
+        </div>
+        <div class="tb-group">
+          <button class="tb-btn" onclick="exec('insertUnorderedList')">≡</button>
+          <button class="tb-btn" onclick="exec('insertOrderedList')">①</button>
+        </div>
+      </div>
+      <div class="editor-wrap">
+        <div class="sheet">
+          <div class="sheet-strip">
+            <span class="ss-title" id="ss-title">Documento</span>
+            <span class="ss-doctor" id="ss-doctor">—</span>
+          </div>
+          <div class="sheet-body">
+            <div class="identity-block">
+              <div class="id-field"><span class="id-label">Identificação</span><input class="id-input" id="id-name" oninput="autosave()"></div>
+              <div class="id-field"><span class="id-label">Idade</span><input class="id-input" id="id-age" oninput="autosave()"></div>
+              <div class="id-field"><span class="id-label">Sexo</span>
+                <select class="id-input" id="id-sex" onchange="autosave()"><option value="">—</option><option>Masculino</option><option>Feminino</option><option>Outro</option></select>
+              </div>
+              <div class="id-field"><span class="id-label">Cidade</span><input class="id-input" id="id-city" oninput="autosave()"></div>
+            </div>
+            <div id="block-prontuario" style="display:none;">
+              <div class="mode-tabs">
+                <div class="mode-tab active" id="tab-structured" onclick="switchMode('structured')">📑 Estrutura Padrão</div>
+                <div class="mode-tab" id="tab-free" onclick="switchMode('free')">✏️ Quadro Livre</div>
+              </div>
+              <div id="structured-view" class="anamnese-sections"></div>
+              <div id="free-view" style="display:none;"><div id="free-editor" contenteditable="true" oninput="autosave()"></div></div>
+            </div>
+            <div id="block-generic" style="display:none;">
+              <div id="controlled-banner" class="controlled-banner" style="display:none;">⚠️ Receituário de Controle Especial — emitir em 2 vias (paciente + farmácia)</div>
+              <div class="doc-fields" id="generic-fields"></div>
+            </div>
+          </div>
+          <div class="signed-overlay" id="signed-overlay">✅ Documento finalizado e travado em <span id="signed-date-display"></span></div>
+          <div class="sig-zone" id="sig-zone">
+            <div class="sig-label"><span>✍️</span> Assinatura (rascunho manual)</div>
+            <canvas id="sig-canvas" width="740" height="110"></canvas>
+            <div class="sig-controls">
+              <div class="sig-info"><strong id="sig-doctor-line">Configure o médico responsável</strong><span id="sig-crm-line"></span></div>
+              <button class="btn-clear-sig" onclick="clearSig()">Limpar</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="action-bar">
+        <div class="action-left" id="autosave-status">💾 Salvo automaticamente</div>
+        <div class="action-right">
+          <button class="btn btn-ghost" onclick="deleteDoc()">🗑 Excluir</button>
+          <button class="btn btn-ghost" onclick="markSigned()">✓ Marcar assinado</button>
+          <button class="btn btn-gold" onclick="openVidaasModal()">🔐 Assinar no VIDaaS</button>
+          <button class="btn btn-navy" onclick="exportPDF()">⬇ Exportar PDF</button>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+<div class="modal-backdrop" id="modal-patient">
+  <div class="modal">
+    <h3>Novo Paciente</h3>
+    <p>Será criada uma pasta com todos os documentos deste paciente.</p>
+    <input class="modal-input" id="p-name" placeholder="Nome completo *">
+    <div class="modal-row">
+      <input class="modal-input" id="p-age" placeholder="Idade">
+      <select class="modal-input tb-select" id="p-sex"><option value="">Sexo</option><option>Masculino</option><option>Feminino</option><option>Outro</option></select>
+    </div>
+    <input class="modal-input" id="p-city" placeholder="Cidade">
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modal-patient')">Cancelar</button>
+      <button class="btn btn-navy" onclick="createPatient()">Criar Pasta</button>
+    </div>
+  </div>
+</div>
+<div class="modal-backdrop" id="modal-doctor">
+  <div class="modal">
+    <h3>Médico Responsável</h3>
+    <p>Esses dados aparecem no cabeçalho e abaixo da assinatura de cada documento.</p>
+    <input class="modal-input" id="d-name" placeholder="Nome (Ex: Dra. Ana Paula Lima)">
+    <input class="modal-input" id="d-crm" placeholder="CRM (Ex: CRM/SP 123456)">
+    <input class="modal-input" id="d-specialty" placeholder="Especialidade">
+    <input class="modal-input" id="d-address" placeholder="Endereço/clínica (opcional)">
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modal-doctor')">Cancelar</button>
+      <button class="btn btn-navy" onclick="saveDoctor()">Salvar</button>
+    </div>
+  </div>
+</div>
+<div class="modal-backdrop" id="modal-vidaas">
+  <div class="modal">
+    <h3>🔐 Assinar com VIDaaS (grátis)</h3>
+    <p>O VIDaaS não tem API gratuita, mas você pode assinar o PDF deste documento pelo seu próprio certificado, sem custo extra além da sua assinatura mensal:</p>
+    <div class="vidaas-steps">
+      <ol>
+        <li>Clique em <strong>"Gerar PDF para assinar"</strong> e salve o arquivo</li>
+        <li>Abra o app <strong>VIDaaS</strong> no celular (ou o portal <strong>assinar-com.vidaas.com.br</strong>)</li>
+        <li>Toque em <strong>Assinar documento</strong> e selecione o PDF</li>
+        <li>Confirme com <strong>biometria/senha</strong> — assinatura ICP-Brasil com validade jurídica</li>
+        <li>Salve o PDF assinado de volta na pasta do paciente</li>
+      </ol>
+    </div>
+    <p style="font-size:0.76rem;">💡 Depois de assinar, volte e clique em <strong>"✓ Marcar assinado"</strong> para registrar a data/hora no histórico.</p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modal-vidaas')">Fechar</button>
+      <button class="btn btn-gold" onclick="closeModal('modal-vidaas'); exportPDF();">⬇ Gerar PDF para assinar</button>
+    </div>
+  </div>
+</div>
+<div class="modal-backdrop" id="modal-backup">
+  <div class="modal">
+    <h3>☁️ Backup & iCloud</h3>
+    <p>Os dados ficam salvos neste navegador. Faça backup para não perdê-los e para levar a outro dispositivo.</p>
+    <div style="display:flex;gap:10px;margin-bottom:18px;">
+      <button class="btn btn-navy" style="flex:1;justify-content:center;" onclick="exportBackup()">⬇ Exportar backup</button>
+      <button class="btn btn-ghost" style="flex:1;justify-content:center;" onclick="document.getElementById('import-file').click()">⬆ Importar backup</button>
+      <input type="file" id="import-file" accept=".json" style="display:none" onchange="importBackup(event)">
+    </div>
+    <h3 style="font-size:0.98rem;">📁 Como organizar no iCloud</h3>
+    <div class="vidaas-steps">
+      <ol>
+        <li>No <strong>iCloud Drive</strong> (Mac: Finder · iPhone: app Arquivos), crie uma pasta <strong>"Prontuários"</strong></li>
+        <li>Dentro dela, crie uma pasta por paciente (ex: <strong>"João Silva"</strong>)</li>
+        <li>No app, ao clicar em <strong>Exportar PDF</strong>, o arquivo já vem nomeado: <em>Paciente_Tipo_Data.pdf</em></li>
+        <li>Na hora de salvar, escolha a pasta do paciente no iCloud — ele sincroniza em todos os seus aparelhos</li>
+        <li>Guarde também o <strong>backup .json</strong> na pasta "Prontuários" para restaurar o app se trocar de computador</li>
+      </ol>
+    </div>
+    <p style="font-size:0.74rem;">💡 Dica: faça o backup .json no fim de cada dia de atendimento. É o que protege seus dados de verdade.</p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modal-backup')">Fechar</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+let patients = JSON.parse(localStorage.getItem('pm_patients') || '[]');
+let doctorInfo = JSON.parse(localStorage.getItem('pm_doctor') || '{}');
+let curPatient = null, curDoc = null;
+let sigCanvas, sigCtx, sigDrawing = false, sigHasMark = false;
+const ANAMNESE = [['QP','Queixa Principal'],['HMA','História da Moléstia Atual'],['HPP','História Patológica Pregressa'],['HS','História Social'],['HF','História Familiar'],['EC','Exames Complementares'],['EF','Exame Físico'],['HD','Hipótese Diagnóstica'],['CD','Conduta']];
+const DOC_TYPES = { prontuario:{label:'Prontuário',icon:'📋'}, prescricao:{label:'Prescrição',icon:'💊'}, controle:{label:'Controle Especial',icon:'⚠️'}, exames:{label:'Solicitação de Exames',icon:'🔬'}, relatorio:{label:'Relatório Médico',icon:'📄'}, encaminhamento:{label:'Encaminhamento',icon:'↗️'}, atestado:{label:'Atestado',icon:'🗓️'}, exame_anexo:{label:'Exame / Anexo',icon:'📎'} };
+const GENERIC_FIELDS = {
+  prescricao:[{k:'rx',l:'Prescrição',ph:'1. Medicamento — posologia, via, duração\n2. ...',rows:10}],
+  controle:[{k:'rx',l:'Medicamento sob controle especial',ph:'Medicamento — concentração — quantidade (por extenso)\nPosologia:',rows:6},{k:'patient_doc',l:'Identidade / Endereço do paciente',ph:'RG / CPF / endereço completo',rows:2}],
+  exames:[{k:'exams',l:'Exames solicitados',ph:'- Hemograma completo\n- Glicemia de jejum\n- ...',rows:8},{k:'indication',l:'Indicação clínica / CID',ph:'Hipótese diagnóstica que justifica os exames',rows:2}],
+  relatorio:[{k:'body',l:'Relatório',ph:'Atesto para os devidos fins que o(a) paciente...',rows:12}],
+  encaminhamento:[{k:'to',l:'Encaminhar para',ph:'Especialidade / serviço / profissional',rows:1},{k:'reason',l:'Motivo do encaminhamento',ph:'Resumo do quadro e razão do encaminhamento',rows:8}],
+  atestado:[{k:'body',l:'Texto do atestado',ph:'Atesto que o(a) paciente esteve sob meus cuidados e necessita de ___ dia(s) de afastamento a partir de __/__/____.',rows:6},{k:'cid',l:'CID (opcional — requer autorização do paciente)',ph:'Ex: J06.9',rows:1}],
+  exame_anexo:[{k:'desc',l:'Descrição do exame/anexo',ph:'Tipo de exame, data, laboratório, resultados relevantes...',rows:10}]
+};
+window.addEventListener('DOMContentLoaded',()=>{ sigCanvas=document.getElementById('sig-canvas'); sigCtx=sigCanvas.getContext('2d'); setupSignature(); applyDoctor(); renderPatients(); });
+function applyDoctor(){ const n=doctorInfo.name||''; document.getElementById('hdr-doctor-name').textContent=n||'Configurar médico'; const ini=n.split(' ').filter(w=>/[A-Za-zÀ-ú]/.test(w)).slice(0,2).map(w=>w[0].toUpperCase()).join(''); document.getElementById('hdr-initials').textContent=ini||'DR'; const line=[doctorInfo.crm,doctorInfo.specialty].filter(Boolean).join(' · '); document.getElementById('sig-doctor-line').textContent=n||'Configure o médico responsável'; document.getElementById('sig-crm-line').textContent=line; document.getElementById('ss-doctor').innerHTML=n?`${esc(n)}<br>${esc(line)}`:'—'; }
+function openDoctorModal(){ d_name.value=doctorInfo.name||''; d_crm.value=doctorInfo.crm||''; d_specialty.value=doctorInfo.specialty||''; d_address.value=doctorInfo.address||''; openModal('modal-doctor'); }
+function saveDoctor(){ doctorInfo={name:d_name.value.trim(),crm:d_crm.value.trim(),specialty:d_specialty.value.trim(),address:d_address.value.trim()}; localStorage.setItem('pm_doctor',JSON.stringify(doctorInfo)); applyDoctor(); closeModal('modal-doctor'); toast('Dados do médico salvos','success'); }
+function openNewPatient(){ p_name.value='';p_age.value='';p_sex.value='';p_city.value=''; openModal('modal-patient'); setTimeout(()=>p_name.focus(),200); }
+function createPatient(){ const name=p_name.value.trim(); if(!name){p_name.focus();return;} const pt={id:Date.now().toString(),name,age:p_age.value.trim(),sex:p_sex.value,city:p_city.value.trim(),docs:[],createdAt:Date.now()}; patients.unshift(pt); save(); closeModal('modal-patient'); openPatient(pt.id); toast('Pasta do paciente criada','success'); }
+function renderPatients(){ const q=(document.getElementById('search').value||'').toLowerCase(); const list=document.getElementById('patients-list'); const f=patients.filter(p=>p.name.toLowerCase().includes(q)); document.getElementById('sidebar-footer').textContent=`${patients.length} paciente${patients.length!==1?'s':''}`; if(!f.length){ list.innerHTML=`<div class="empty-state" style="padding:32px 16px;"><div class="empty-icon">📁</div><p>${patients.length?'Nenhum resultado.':'Nenhum paciente ainda.'}</p></div>`; return; } list.innerHTML=f.map(p=>`<div class="patient-folder ${p.id===curPatient?'active':''}" onclick="openPatient('${p.id}')"><div class="pf-head"><span class="pf-icon">${p.id===curPatient?'📂':'📁'}</span><div class="pf-info"><div class="pf-name">${esc(p.name)}</div><div class="pf-meta">${[p.age&&p.age+'a',p.sex&&p.sex[0],p.city].filter(Boolean).join(' · ')||'—'}</div></div><span class="pf-count">${p.docs.length}</span></div></div>`).join(''); }
+function getPatient(){ return patients.find(p=>p.id===curPatient); }
+function openPatient(id){ curPatient=id; curDoc=null; const pt=getPatient(); if(!pt)return; document.getElementById('docs-panel').style.display='flex'; document.getElementById('editor-area').style.display='none'; const em=document.getElementById('empty-main'); em.style.display='flex'; em.querySelector('h3').textContent='Selecione ou crie um documento'; em.querySelector('p').textContent=`Pasta de ${pt.name}. Use os botões acima para criar prontuários, prescrições, exames e mais.`; document.getElementById('dp-name').textContent=pt.name; document.getElementById('dp-meta').textContent=[pt.age&&pt.age+' anos',pt.sex,pt.city].filter(Boolean).join(' · ')||'—'; renderPatients(); renderDocs(); }
+function renderDocs(){ const pt=getPatient(); const list=document.getElementById('docs-list'); if(!pt.docs.length){ list.innerHTML=`<div class="empty-state" style="padding:28px 14px;"><div class="empty-icon" style="font-size:2rem;">📄</div><p style="font-size:0.76rem;">Sem documentos.<br>Crie um acima.</p></div>`; return; } const sorted=[...pt.docs].sort((a,b)=>b.createdAt-a.createdAt); list.innerHTML=sorted.map(d=>`<div class="doc-item ${d.id===curDoc?'active':''}" onclick="openDoc('${d.id}')"><div class="doc-item-title">${DOC_TYPES[d.type].icon} ${esc(d.title||DOC_TYPES[d.type].label)}</div><div class="doc-item-meta">${fmtDateTime(d.createdAt)}<span class="doc-tag ${d.signed?'signed':'draft'}">${d.signed?'✓ assinado':'rascunho'}</span></div></div>`).join(''); }
+function createDoc(type){ const pt=getPatient(); const doc={id:Date.now().toString(),type,title:DOC_TYPES[type].label,identity:{name:pt.name,age:pt.age,sex:pt.sex,city:pt.city},sections:{},free:'',fields:{},freeMode:false,signed:false,signedAt:null,sigData:null,createdAt:Date.now(),updatedAt:Date.now()}; pt.docs.push(doc); save(); openDoc(doc.id); renderDocs(); toast(DOC_TYPES[type].label+' criado','success'); }
+function getDoc(){ return getPatient()?.docs.find(d=>d.id===curDoc); }
+function openDoc(id){ curDoc=id; const d=getDoc(); if(!d)return; document.getElementById('empty-main').style.display='none'; document.getElementById('editor-area').style.display='flex'; document.getElementById('doc-type-badge').textContent=DOC_TYPES[d.type].label.toUpperCase(); document.getElementById('doc-title').value=d.title||''; document.getElementById('ss-title').textContent=d.title||DOC_TYPES[d.type].label; id_name.value=d.identity.name||''; id_age.value=d.identity.age||''; id_sex.value=d.identity.sex||''; id_city.value=d.identity.city||''; const isP=d.type==='prontuario'; document.getElementById('block-prontuario').style.display=isP?'block':'none'; document.getElementById('block-generic').style.display=isP?'none':'block'; if(isP){ buildStructured(d); document.getElementById('free-editor').innerHTML=d.free||''; switchMode(d.freeMode?'free':'structured',true);} else { document.getElementById('rich-toolbar').style.display='none'; buildGeneric(d);} clearSig(); document.getElementById('controlled-banner').style.display=d.type==='controle'?'flex':'none'; if(d.sigData){ const img=new Image(); img.onload=()=>{resizeSig();sigCtx.drawImage(img,0,0,sigCanvas.getBoundingClientRect().width,sigCanvas.getBoundingClientRect().height);sigHasMark=true;}; img.src=d.sigData; document.getElementById('sig-zone').classList.add('has-sig'); } else document.getElementById('sig-zone').classList.remove('has-sig'); const so=document.getElementById('signed-overlay'); if(d.signed&&d.signedAt){ so.classList.add('visible'); document.getElementById('signed-date-display').textContent=fmtDateTime(d.signedAt);} else so.classList.remove('visible'); updateSavedInfo(d); renderDocs(); }
+function buildStructured(d){ const w=document.getElementById('structured-view'); w.innerHTML=ANAMNESE.map(([ab,nm])=>`<div class="ana-section"><div class="ana-head" onclick="this.parentElement.classList.toggle('collapsed')"><span class="ana-abbr">${ab}</span><span class="ana-name">${nm}</span><span class="ana-toggle">▾</span></div><div class="ana-body"><textarea class="ana-field" data-k="${ab}" oninput="autosave()" placeholder="...">${esc(d.sections[ab]||'')}</textarea></div></div>`).join(''); w.querySelectorAll('textarea').forEach(t=>{ const fit=()=>{t.style.height='auto';t.style.height=Math.max(54,t.scrollHeight)+'px';}; fit(); t.addEventListener('input',fit); }); }
+function buildGeneric(d){ const fields=GENERIC_FIELDS[d.type]||[]; document.getElementById('generic-fields').innerHTML=fields.map(f=>`<div class="doc-field-block"><label>${f.l}</label>${f.rows>1?`<textarea data-k="${f.k}" rows="${f.rows}" placeholder="${esc(f.ph)}" oninput="autosave()">${esc(d.fields[f.k]||'')}</textarea>`:`<input data-k="${f.k}" placeholder="${esc(f.ph)}" value="${esc(d.fields[f.k]||'')}" oninput="autosave()">`}</div>`).join(''); }
+function switchMode(mode,silent){ const d=getDoc(); if(!d)return; d.freeMode=(mode==='free'); document.getElementById('tab-structured').classList.toggle('active',mode==='structured'); document.getElementById('tab-free').classList.toggle('active',mode==='free'); document.getElementById('structured-view').style.display=mode==='structured'?'flex':'none'; document.getElementById('free-view').style.display=mode==='free'?'block':'none'; document.getElementById('rich-toolbar').style.display=mode==='free'?'flex':'none'; if(!silent)autosave(); }
+function autosave(){ const d=getDoc(); if(!d)return; d.title=document.getElementById('doc-title').value; document.getElementById('ss-title').textContent=d.title||DOC_TYPES[d.type].label; d.identity={name:id_name.value,age:id_age.value,sex:id_sex.value,city:id_city.value}; if(d.type==='prontuario'){ document.querySelectorAll('#structured-view textarea').forEach(t=>d.sections[t.dataset.k]=t.value); d.free=document.getElementById('free-editor').innerHTML; } else { document.querySelectorAll('#generic-fields [data-k]').forEach(el=>d.fields[el.dataset.k]=el.value); } d.updatedAt=Date.now(); save(); updateSavedInfo(d); renderDocs(); }
+function updateSavedInfo(d){ const t=`Salvo ${fmtDateTime(d.updatedAt)}${doctorInfo.name?' · '+doctorInfo.name:''}`; document.getElementById('doc-saved-info').textContent=t; document.getElementById('autosave-status').textContent='💾 '+t; }
+function deleteDoc(){ const pt=getPatient(),d=getDoc(); if(!d)return; if(!confirm('Excluir este documento? Ação irreversível.'))return; pt.docs=pt.docs.filter(x=>x.id!==curDoc); curDoc=null; save(); document.getElementById('editor-area').style.display='none'; document.getElementById('empty-main').style.display='flex'; renderDocs(); renderPatients(); toast('Documento excluído'); }
+function exec(c){ document.getElementById('free-editor').focus(); document.execCommand(c,false,null); }
+function formatBlock(t){ if(!t)return; document.getElementById('free-editor').focus(); document.execCommand('formatBlock',false,t); }
+function resizeSig(){ const r=sigCanvas.getBoundingClientRect(),dpr=window.devicePixelRatio||1; if(sigCanvas.width!==Math.round(r.width*dpr)){ sigCanvas.width=Math.round(r.width*dpr); sigCanvas.height=Math.round(r.height*dpr); sigCtx.scale(dpr,dpr);} }
+function setupSignature(){ resizeSig(); let lx,ly; const pos=e=>{const r=sigCanvas.getBoundingClientRect(),s=e.touches?e.touches[0]:e;return{x:s.clientX-r.left,y:s.clientY-r.top};}; const start=e=>{sigDrawing=true;const p=pos(e);lx=p.x;ly=p.y;sigCtx.beginPath();sigCtx.moveTo(lx,ly);e.preventDefault();}; const move=e=>{if(!sigDrawing)return;const p=pos(e);sigCtx.strokeStyle='#16243F';sigCtx.lineWidth=2;sigCtx.lineCap='round';sigCtx.lineJoin='round';sigCtx.lineTo(p.x,p.y);sigCtx.stroke();sigCtx.beginPath();sigCtx.moveTo(p.x,p.y);lx=p.x;ly=p.y;sigHasMark=true;e.preventDefault();}; const end=()=>sigDrawing=false; sigCanvas.addEventListener('mousedown',start);sigCanvas.addEventListener('mousemove',move);sigCanvas.addEventListener('mouseup',end);sigCanvas.addEventListener('mouseleave',end);sigCanvas.addEventListener('touchstart',start,{passive:false});sigCanvas.addEventListener('touchmove',move,{passive:false});sigCanvas.addEventListener('touchend',end); }
+function clearSig(){ sigCtx.clearRect(0,0,sigCanvas.width,sigCanvas.height); sigHasMark=false; document.getElementById('sig-zone').classList.remove('has-sig'); }
+function markSigned(){ const d=getDoc(); if(!d)return; if(sigHasMark)d.sigData=sigCanvas.toDataURL('image/png'); d.signed=true; d.signedAt=Date.now(); autosave(); save(); document.getElementById('sig-zone').classList.add('has-sig'); const so=document.getElementById('signed-overlay'); so.classList.add('visible'); document.getElementById('signed-date-display').textContent=fmtDateTime(d.signedAt); renderDocs(); toast('Marcado como assinado em '+fmtDateTime(d.signedAt),'success'); }
+function openVidaasModal(){ openModal('modal-vidaas'); }
+function openBackupModal(){ openModal('modal-backup'); }
+function slug(s){ return (s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-+|-+$/g,'')||'sem-nome'; }
+function exportBackup(){ const data={version:1,exportedAt:Date.now(),doctor:doctorInfo,patients}; const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}); const a=document.createElement('a'); const dt=new Date().toISOString().split('T')[0]; a.href=URL.createObjectURL(blob); a.download=`ProntuarioMed_Backup_${dt}.json`; a.click(); toast('Backup exportado — salve na pasta Prontuários do iCloud','success'); }
+function importBackup(e){ const file=e.target.files[0]; if(!file)return; const r=new FileReader(); r.onload=()=>{ try{ const data=JSON.parse(r.result); if(!data.patients)throw 0; if(!confirm(`Importar backup com ${data.patients.length} paciente(s)? Isso substitui os dados atuais deste navegador.`)){e.target.value='';return;} patients=data.patients; doctorInfo=data.doctor||{}; localStorage.setItem('pm_patients',JSON.stringify(patients)); localStorage.setItem('pm_doctor',JSON.stringify(doctorInfo)); applyDoctor(); curPatient=null;curDoc=null; document.getElementById('docs-panel').style.display='none'; document.getElementById('editor-area').style.display='none'; document.getElementById('empty-main').style.display='flex'; renderPatients(); closeModal('modal-backup'); toast('Backup importado com sucesso','success'); }catch(err){ toast('Arquivo de backup inválido','error'); } e.target.value=''; }; r.readAsText(file); }
+function exportPDF(){ const d=getDoc(); if(!d)return; const doc=doctorInfo,id=d.identity; let bodyHTML=''; if(d.type==='prontuario'){ if(d.freeMode){ bodyHTML=`<div class="free">${d.free||''}</div>`; } else { bodyHTML=ANAMNESE.filter(([ab])=>(d.sections[ab]||'').trim()).map(([ab,nm])=>`<div class="sec"><div class="sec-h"><b>${ab}</b> — ${nm}</div><div class="sec-b">${nl2br(esc(d.sections[ab]))}</div></div>`).join(''); } } else { const fields=GENERIC_FIELDS[d.type]||[]; if(d.type==='controle')bodyHTML+=`<div class="ctrl-banner">⚠️ RECEITUÁRIO DE CONTROLE ESPECIAL</div>`; bodyHTML+=fields.filter(f=>(d.fields[f.k]||'').trim()).map(f=>`<div class="sec"><div class="sec-h">${esc(f.l)}</div><div class="sec-b">${nl2br(esc(d.fields[f.k]))}</div></div>`).join(''); } const signedStr=d.signed&&d.signedAt?`Documento finalizado em ${fmtDateTime(d.signedAt)}`:'Rascunho — não finalizado'; const fname=`${slug(id.name)}_${slug(DOC_TYPES[d.type].label)}_${new Date(d.signedAt||d.updatedAt).toISOString().split('T')[0]}`; const html=`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>${fname}</title><style>body{font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.6;color:#1C1C1E;margin:0;padding:38px 44px;}.hd{border-bottom:2px solid #16243F;padding-bottom:12px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:flex-end;}.hd .dr{font-size:14px;font-weight:bold;color:#16243F;}.hd .drx{font-size:10px;color:#555;}.hd .typ{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:#2A7F7F;font-weight:bold;}.idbar{display:flex;flex-wrap:wrap;gap:18px;background:#f4f2ec;padding:10px 14px;border-radius:5px;margin:14px 0 18px;font-size:11px;}.idbar b{color:#16243F;}h1.t{font-family:Georgia,serif;font-size:16px;color:#16243F;margin:0 0 4px;}.ctrl-banner{background:#fbeded;border:1px solid #e8b8b8;color:#C0392B;padding:8px 12px;border-radius:5px;font-weight:bold;font-size:11px;margin-bottom:14px;}.sec{margin-bottom:13px;}.sec-h{font-weight:bold;color:#16243F;font-size:11px;margin-bottom:3px;border-bottom:1px solid #e5e5e5;padding-bottom:2px;}.sec-b{font-size:12px;white-space:pre-wrap;}.free h2{font-family:Georgia,serif;font-size:13px;color:#16243F;}.free h3{font-size:11px;color:#2A7F7F;text-transform:uppercase;}.sig{margin-top:46px;border-top:1px solid #ccc;padding-top:14px;text-align:center;}.sig img{max-width:280px;height:80px;object-fit:contain;display:block;margin:0 auto 4px;}.sig .line{border-top:1px solid #333;width:300px;margin:0 auto 4px;}.sig .nm{font-weight:bold;font-size:12px;}.sig .cr{font-size:10px;color:#555;}.foot{margin-top:8px;font-size:9px;color:#999;text-align:center;font-style:italic;}.place{margin-top:30px;font-size:11px;text-align:right;}@media print{body{padding:28px 36px;}}</style></head><body><div class="hd"><div><div class="dr">${esc(doc.name||'—')}</div><div class="drx">${esc([doc.crm,doc.specialty].filter(Boolean).join(' · '))}</div>${doc.address?`<div class="drx">${esc(doc.address)}</div>`:''}</div><div class="typ">${DOC_TYPES[d.type].label}</div></div><h1 class="t">${esc(d.title||DOC_TYPES[d.type].label)}</h1><div class="idbar"><span><b>Paciente:</b> ${esc(id.name||'—')}</span><span><b>Idade:</b> ${esc(id.age||'—')}</span><span><b>Sexo:</b> ${esc(id.sex||'—')}</span><span><b>Cidade:</b> ${esc(id.city||'—')}</span></div>${bodyHTML||'<p style="color:#999;font-style:italic;">(sem conteúdo)</p>'}<div class="place">${esc(id.city||'__________')}, ${fmtDateLong(d.signedAt||d.updatedAt)}</div><div class="sig">${d.sigData?`<img src="${d.sigData}">`:'<div style="height:46px;"></div>'}<div class="line"></div><div class="nm">${esc(doc.name||'_______________________')}</div><div class="cr">${esc([doc.crm,doc.specialty].filter(Boolean).join(' · '))}</div></div><div class="foot">${signedStr} · Gerado pelo ProntuárioMed${d.signed?' · Para validade jurídica ICP-Brasil, assine este PDF no app VIDaaS.':''}</div></body></html>`; const w=window.open('','_blank'); if(w){ w.document.write(html); w.document.close(); w.focus(); setTimeout(()=>w.print(),700);} toast(`PDF "${fname}" pronto — salve na pasta do paciente no iCloud`,'success'); }
+function save(){ localStorage.setItem('pm_patients',JSON.stringify(patients)); }
+function esc(s){ return (s==null?'':String(s)).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function nl2br(s){ return s.replace(/\n/g,'<br>'); }
+function fmtDateTime(ts){ if(!ts)return'—'; return new Date(ts).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}); }
+function fmtDateLong(ts){ const d=new Date(ts||Date.now()); const m=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro']; return `${d.getDate()} de ${m[d.getMonth()]} de ${d.getFullYear()}`; }
+function openModal(id){ document.getElementById(id).classList.add('open'); }
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-backdrop').forEach(el=>el.addEventListener('click',e=>{if(e.target===el)closeModal(el.id);}));
+function toast(m,t=''){ const el=document.getElementById('toast'); el.textContent=m; el.className=`toast ${t} show`; setTimeout(()=>el.classList.remove('show'),3400); }
+const d_name=document.getElementById('d-name'),d_crm=document.getElementById('d-crm'),d_specialty=document.getElementById('d-specialty'),d_address=document.getElementById('d-address');
+const p_name=document.getElementById('p-name'),p_age=document.getElementById('p-age'),p_sex=document.getElementById('p-sex'),p_city=document.getElementById('p-city');
+const id_name=document.getElementById('id-name'),id_age=document.getElementById('id-age'),id_sex=document.getElementById('id-sex'),id_city=document.getElementById('id-city');
+if('serviceWorker' in navigator){ window.addEventListener('load',()=>{ navigator.serviceWorker.register('service-worker.js').then(()=>console.log('SW ok')).catch(e=>console.log('SW erro:',e)); }); }
+
+</script>
+</body>
+</html>
